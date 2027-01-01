@@ -34,7 +34,7 @@ A strict “under ₹500” condition excludes ₹500. “Up to ₹500” includ
 - [x] Add and test strict metadata filters with both sample catalogues and offline capability checks.
 - [x] Implement the standalone HTTP API, a live client and Docker configuration.
 - [x] Add a browser playground, a Render Blueprint and a hosted check that verifies the expected Git commit.
-- [ ] Verify the container build and restart on a Docker host.
-- [ ] Deploy the sample service, verify it externally and tag the tested release.
+- [x] Verify the container build and restart on a Docker host. [First passing run](https://github.com/Sh10bh/CatalogIQ/actions/runs/53189907103)
+- [x] Deploy the sample service and [verify the hosted revision](https://github.com/Sh10bh/CatalogIQ/actions/runs/53190374194).
 - [ ] Compare semantic and hybrid retrieval against BM25 with measured results.
 - [ ] Integrate a store backend after standalone testing and verified commercial data.

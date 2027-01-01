@@ -1,6 +1,8 @@
 # Standalone release checklist
 
-The release candidate serves 12 invented products across two isolated catalogues. The same Python package serves the playground, interactive API documentation and HTTP search endpoint. No Supabase connection, live shop data or embedding model is required.
+The [hosted demo](https://catalogiq-demo.onrender.com/) serves 12 invented products across two isolated catalogues. The same Python package serves the playground, interactive API documentation and HTTP search endpoint. No Supabase connection, live shop data or embedding model is required.
+
+The live demo uses a manually deployed Docker service with automatic deployments off. After changing main, wait for CI to pass, deploy the checked revision on Render and run the hosted verification workflow. The optional Blueprint for new installations uses checksPass.
 
 ## Test before publishing
 
@@ -17,14 +19,14 @@ docker compose down
 
 The GitHub Actions workflow **CatalogIQ checks** runs these checks on pushes and pull requests. It checks that the service runs as a non-root user and the image contains only the two example catalogues. A local Python run alone does not verify the container.
 
-## Host on Render
+## Host a separate copy on Render
 
 1. Push the reviewed source to an empty GitHub repository on `main`. Keep the local data folder, exported CSVs, evaluation files, credentials and private archives outside that repository. Only the code and sample files are needed.
 2. Wait for **CatalogIQ checks** to pass. Investigate any build, packaging or restart failure before continuing.
 3. Create a [Render Blueprint](https://dashboard.render.com/blueprints) from this repository using `render.yaml`. Review the proposed resources before approving. The specification requests a single free Docker web service in Singapore. Decline any paid resource. No environment secrets or database should be added.
 4. Use the URL Render actually assigns. Visit its root page and select **Electronics**. Verify that “Products under ₹500” returns one lamp and “Products up to ₹500” returns two. Confirm the same results in another browser.
 5. Run **Verify hosted CatalogIQ** under GitHub Actions on the deployed branch. Enter the host label before `.onrender.com`. The workflow checks that the service reports the expected commit and then checks both catalogues. Repeat after restarting the service.
-6. Record the URL, verified commit, workflow run and date. Publish a stable tag only after these checks pass against the intended stable build. The current package version is `0.1.0rc1`.
+6. Record the URL, verified commit, workflow run and date. Publish a stable tag only after these checks pass against the intended stable build. Use the exact commit checked by the hosted workflow.
 
 Free web services can sleep when idle. The client allows for startup time. The first request may take longer than subsequent searches. Check workspace usage limits before sharing a demo widely.
 
