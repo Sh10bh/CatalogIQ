@@ -1,0 +1,23 @@
+name: Verify hosted CatalogIQ
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: Render subdomain without .onrender.com
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify deployed commit and search API
+        env:
+          SERVICE: ${{ inputs.service }}
+        run: python scripts/smoke_api.py --render-service "$SERVICE" --revision "$GITHUB_SHA"

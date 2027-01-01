@@ -1,0 +1,29 @@
+name: CatalogIQ checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python bootstrap.py
+      - run: docker compose config --quiet
+      - run: docker compose up --build --detach --wait --wait-timeout 90
+      - name: Check image packaging and execution user
+        run: |
+          docker compose exec -T catalogiq python - <<'PY'
+          import os
+          from pathlib import Path
+          assert os.getuid() != 0
+          assert not any(Path(p).exists() for p in ("data", ".env", ".git", "tests"))
+          assert {p.name for p in Path("examples").iterdir()} == {"stationery.json", "storefront.json"}
+          PY
+      - run: python scripts/smoke_api.py
+      - run: docker compose restart && python scripts/smoke_api.py
+      - if: always()
+        run: docker compose down
