@@ -1,0 +1,24 @@
+[
+  {
+    "catalog_id": "demo_stationery",
+    "product_id": "001",
+    "name": "A4 drawing pad",
+    "price": "499.99",
+    "currency": "INR",
+    "availability": true,
+    "attributes": {"size": "A4"}
+  },
+  {
+    "catalog_id": "demo_electronics",
+    "product_id": "001",
+    "name": "USB desk lamp",
+    "price": "500.00",
+    "currency": "INR",
+    "availability": false
+  },
+  {
+    "catalog_id": "demo_electronics",
+    "product_id": "002",
+    "name": "Wired mouse"
+  }
+]

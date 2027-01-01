@@ -1,0 +1,9 @@
+[
+  {"sku":"001","title":"USB reading lamp","department":"Electronics","type":"Lamps","in_stock":true,
+   "offer":{"amount":"499.99","currency":"INR"},"specs":{"colour":"white"}},
+  {"sku":"002","title":"Folding desk lamp","department":"Electronics","type":"Lamps","in_stock":true,
+   "offer":{"amount":"500.00","currency":"INR"}},
+  {"sku":"003","title":"Portable lamp","department":"Electronics","type":"Lamps","in_stock":false,
+   "offer":{"amount":"501.00","currency":"INR"}},
+  {"sku":"004","title":"Clip light","department":"Electronics"}
+]

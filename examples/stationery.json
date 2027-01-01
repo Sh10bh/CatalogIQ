@@ -1,0 +1,10 @@
+[
+  {"sku":"001","title":"A4 ruled notebook","department":"Stationery","type":"Notebooks","maker":"Paperpine","in_stock":true,"specs":{"colour":"blue","size":"A4"},"offer":{"amount":"100.00","currency":"INR"}},
+  {"sku":"002","title":"Spiral notebook","department":"Stationery","type":"Notebooks","maker":"Paperpine","in_stock":false,"specs":{"colour":"red","size":"A5"},"offer":{"amount":"300.00","currency":"INR"}},
+  {"sku":"003","title":"Pocket notebook","department":"Stationery","type":"Notebooks","maker":"Leafloom","in_stock":true,"specs":{"colour":"red"},"offer":{"amount":"99.99","currency":"INR"}},
+  {"sku":"004","title":"A4 drawing notebook","department":"Stationery","type":"Notebooks","maker":"Leafloom","in_stock":true,"specs":{"colour":"blue","size":"A4"},"offer":{"amount":"225.00","currency":"INR"}},
+  {"sku":"005","title":"Drawing pencils","department":"Art","type":"Pencils","maker":"Leafloom","in_stock":true,"specs":{"colour":"black"},"offer":{"amount":"499.99","currency":"INR"}},
+  {"sku":"006","title":"Drawing kit","department":"Art","type":"Kits","maker":"Paperpine","in_stock":true,"offer":{"amount":"500.00","currency":"INR"}},
+  {"sku":"007","title":"Sketch notebook","department":"Stationery","type":"Notebooks","maker":"Paperpine","specs":{"colour":"blue"}},
+  {"sku":"008","title":"Drawing pad","department":"Art","type":"Pads","maker":"Paperpine","in_stock":true,"offer":{"amount":"520.00","currency":"INR"}}
+]
