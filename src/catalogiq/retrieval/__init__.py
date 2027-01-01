@@ -1,0 +1,1 @@
+"""Catalogue-scoped retrieval methods."""
