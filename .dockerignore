@@ -1,0 +1,7 @@
+**
+!pyproject.toml
+!src/catalogiq/*.py
+!src/catalogiq/demo.html
+!src/catalogiq/retrieval/*.py
+!examples/storefront.json
+!examples/stationery.json

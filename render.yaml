@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: catalogiq-demo
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerContext: .
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
