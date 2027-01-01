@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "catalogiq"
-version = "0.1.0rc1"
-description = "Website-independent product retrieval engine in development"
+version = "0.1.0"
+description = "Catalogue search with BM25 ranking, structured filters and a FastAPI interface"
 requires-python = ">=3.12"
 dependencies = ["pydantic==2.13.4", "rank-bm25==0.2.2", "fastapi==0.134.0", "uvicorn==0.40.0"]
 

@@ -1,6 +1,10 @@
 # CatalogIQ
 
-**Product search API and interactive demo** · Release candidate 0.1.0rc1
+**Product search API and interactive demo** · v0.1.0
+
+[Try the live demo](https://catalogiq-demo.onrender.com/) · [Interactive API docs](https://catalogiq-demo.onrender.com/docs) · [Automated checks](https://github.com/Sh10bh/CatalogIQ/actions)
+
+The demo runs on a free Render service. The first search can take longer after the service has been idle.
 
 CatalogIQ searches a store's catalogue using BM25 keyword ranking and deterministic price, stock, brand, category and attribute filters. The demo lets you switch between two independent catalogues, inspect the applied filters and see the exact API request and response.
 
@@ -106,6 +110,6 @@ Run `git log -1 --oneline` to inspect the latest local checkpoint.
 
 ## Current limits
 
-The validator expects canonical JSON. Use the import command for website exports. Semantic search, graded relevance evaluation, API hosting and integration remain future work. Validation of a record does not approve it for public search.
+The validator expects canonical JSON. Use the import command for website exports. Semantic retrieval, graded relevance evaluation and integration with a live shop remain future work. Validation of a record does not approve it for public search.
 
 Use only invented data in examples. Keep private inputs outside the repository or in the ignored data directory. Review the staged file list before each commit. No credentials or .env file are necessary.
