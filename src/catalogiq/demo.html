@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CatalogIQ · Search playground</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#1c2734;--muted:#586573;--line:#d9dfe2;--blue:#234bc8}
+body{margin:0;color:var(--ink);background:#f6f8fa;font:15px/1.45 system-ui,sans-serif}
+main,header>div{width:min(950px,92%);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+header>div,.between,nav,form,.brand,.examples,.search,.row,.info,.product,.price{display:flex;align-items:center;gap:12px}
+header>div,.between,.row{justify-content:space-between}
+header>div{height:72px}
+.brand{font-size:22px;font-weight:760;letter-spacing:-1px;gap:8px}
+a{color:var(--blue);font-weight:600;text-decoration:none;font-size:14px}
+a:hover{text-decoration:underline}
+main{padding:50px 0}
+h1,h2,p{margin:0}
+h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.045em;line-height:1.14}
+h2{font-size:21px;letter-spacing:-.5px}
+p,.muted,small{color:var(--muted)}
+.intro{margin:10px 0 26px}
+.box{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 9px #14203b05}
+form{padding:8px;gap:6px}
+button,select,input{font:inherit;color:inherit;border:0;background:none;min-width:0}
+button,select{cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid #6485ff;outline-offset:3px}
+select{padding:10px;background:#eef2fa;border-radius:9px}
+.search{flex:1;min-width:0;padding:8px 12px;gap:9px}
+input{flex:1;width:100%;font-size:16px}
+button[type=submit]{color:white;background:var(--blue);padding:13px 28px;border-radius:10px}
+button[type=submit]:hover{background:#1737a0}
+.examples{margin:14px 0 36px;font-size:13px;gap:8px;flex-wrap:wrap}
+.examples button{background:white;border:1px solid var(--line);border-radius:22px;padding:6px 12px;font-weight:500}
+.examples button:hover{border-color:var(--blue);color:var(--blue)}
+.between{margin-bottom:13px}
+#mode{font-size:13px;color:var(--muted)}
+.row{padding:20px 24px}
+.row+.row{border-top:1px solid #e8ebef}
+.product{gap:18px}
+.art{width:64px;height:64px;flex:none;border-radius:12px;background:#f0f4ff}
+strong{display:block;font-size:17px;letter-spacing:-.25px}
+.price{flex-direction:column;align-items:end;gap:3px;flex:none}
+.price strong{font-variant-numeric:tabular-nums}
+small{display:block;font-size:13px;margin-top:3px}
+.yes{color:#087553}.no{color:#a04629}
+.info{flex-wrap:wrap;gap:7px;padding:13px 22px;background:#f9fafc;border-top:1px solid #e7eaf0;border-radius:0 0 16px 16px;font-size:13px}
+.tag{background:#e8efff;color:#23459f;border-radius:6px;padding:4px 9px;font-weight:550}
+.empty{padding:28px}
+details{margin:20px 0;font-size:14px}
+summary{cursor:pointer;color:var(--blue);font-weight:600}
+pre{padding:18px;background:#172334;color:#e2edff;overflow:auto;border-radius:12px;font-size:13px}
+footer{border-top:1px solid var(--line);padding:16px 0;font-size:13px;color:var(--muted)}
+@media(max-width:700px){
+ main{padding:30px 0}header>div{height:62px}
+ form{flex-wrap:wrap}select{width:100%}.search{padding:6px;gap:4px}
+ button[type=submit]{padding:11px 15px}.examples{margin-bottom:24px}
+ .product{gap:9px}.row,.info{padding:14px 12px;gap:6px}.art{width:42px;height:46px}
+ strong{font-size:15px}small{font-size:12px}.between{flex-wrap:wrap;gap:4px}#mode{font-size:12px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="book" viewBox="0 0 64 64">
+  <g transform="rotate(12 32 32)"><rect x="14" y="10" width="36" height="47" rx="4" fill="#233e87"/>
+  <rect x="16" y="11" width="32" height="43" rx="3" fill="white"/>
+  <rect x="14" y="7" width="36" height="44" rx="3" fill="currentColor"/>
+  <path d="M20 7v44" stroke="#182c63" opacity=".32" stroke-width="2"/>
+  <rect x="25" y="17" width="19" height="11" rx="1.5" fill="white"/>
+  <path d="M28 21h13m-13 3h8" stroke="#91a6cb"/></g>
+ </symbol>
+ <symbol id="pencils" viewBox="0 0 64 64">
+  <g transform="rotate(25 32 32)"><path d="M17 16v37h9V16z" fill="#fcaa38"/><path d="M29 12v41h9V12z" fill="#335bd5"/><path d="M41 18v35h9V18z" fill="#e87562"/>
+  <path d="M17 16l4.5-10 4.5 10M29 12l4.5-10 4.5 10M41 18l4.5-10 4.5 10" fill="#edbd83"/>
+  <path d="M20 10l1.5-4 1.5 4m9-4 1.5-4 1.5 4m9 6 1.5-4 1.5 4" fill="#253451"/>
+  <path d="M19 16v37m12-41v41m12-35v35" stroke="#fff" opacity=".42" stroke-width="2"/></g>
+ </symbol>
+ <symbol id="lamp" viewBox="0 0 64 64">
+  <path d="M28 52 15 30l21-15 6 6" fill="none" stroke="#2e4778" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="15" cy="30" r="5" fill="#5878df"/><circle cx="45" cy="32" r="7" fill="#ffb849"/>
+  <path d="M31 31Q33 8 49 20l8 9zM13 55c0-9 28-9 28 0z" fill="#335bd5"/>
+ </symbol>
+</svg>
+<header><div><div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+<rect width="36" height="36" rx="10" fill="#234bc8"/><path d="M7 12 18 7l11 5-11 5z" fill="white"/><path d="m8 18 10 5 10-5M8 24l10 5 10-5" stroke="white" stroke-width="2.8" fill="none" stroke-linejoin="round"/></svg>CatalogIQ</div>
+<a href="/docs">API docs <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10 10 2 M2 2h8v8" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></a></div></header>
+<main>
+<h1>Search playground</h1>
+<p class="intro">Try a product name, a budget or a stock filter across two sample catalogues.</p>
+<form class="box" id="form">
+<select id="store" aria-label="Catalogue"><option value="demo_stationery">Stationery</option><option value="demo_electronics">Electronics</option></select>
+<label class="search"><svg width="21" height="21" fill="none" stroke="#697786" stroke-width="2" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 6 6"/></svg>
+<input id="query" type="search" aria-label="Search products" maxlength="256" required autocomplete="off" placeholder="Find products"></label>
+<button type="submit">Search</button>
+</form>
+<nav class="examples" id="examples" aria-label="Example queries"></nav>
+<div class="between"><h2 id="count" aria-live="polite"></h2><span id="mode"></span></div>
+<section class="box" id="list" aria-label="Search results"></section>
+<details id="debug"><summary>View API request and response</summary><pre id="json"></pre></details>
+<footer>Sample products and prices for demonstration only.</footer>
+<noscript>Enable JavaScript to run searches, or use the search API directly.</noscript>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const samples = {
+  demo_stationery:['Drawing under ₹500','Blue notebooks in stock','Notebooks between ₹100 and ₹300'],
+  demo_electronics:['Products under ₹500','Products up to ₹500','Lamp in stock']
+};
+function add(parent,tag,text,cls='') {
+  const el=document.createElement(tag);
+  el.className=cls; el.textContent=text; parent.append(el);
+  return el;
+}
+function draw(hit) {
+  const row=add($('list'),'article','','row');
+  const product=add(row,'div','','product');
+  const icon=hit.category==='Electronics'?'lamp':hit.subcategory==='Notebooks'||hit.subcategory==='Pads'?'book':'pencils';
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('class','art'); svg.setAttribute('aria-hidden','true');
+  svg.style.color=hit.attributes.colour==='red'?'#de624e':'#476ee7';
+  const use=document.createElementNS(svg.namespaceURI,'use');
+  use.setAttribute('href','#'+icon); svg.append(use); product.append(svg);
+  const title=add(product,'div','');
+  add(title,'strong',hit.name);
+  add(title,'small',[hit.brand,hit.subcategory,hit.attributes.colour,hit.attributes.size].filter(Boolean).join(' · '));
+  const right=add(row,'div','','price');
+  add(right,'strong',hit.price===null?'Unpriced':new Intl.NumberFormat('en-IN',{style:'currency',currency:hit.currency}).format(hit.price));
+  const stock=hit.availability;
+  add(right,'small',stock===null?'Stock unknown':stock?'In stock':'Out of stock',stock===null?'':stock?'yes':'no');
+}
+function explain(data) {
+  const f=data.filters, labels=[];
+  if(data.keywords) labels.push('“'+data.keywords+'”');
+  const symbol=f.currency==='INR'?'₹':f.currency+' ';
+  if('price_min' in f) labels.push((f.min_inclusive?'≥ ':'> ')+symbol+f.price_min);
+  if('price_max' in f) labels.push((f.max_inclusive?'≤ ':'< ')+symbol+f.price_max);
+  if('availability' in f) labels.push(f.availability?'In stock':'Out of stock');
+  for(const [key,value] of Object.entries(f)) {
+    if(['category','subcategory','brand'].includes(key)||key.startsWith('attributes.')) labels.push(value);
+  }
+  if(labels.length) {
+    const info=add($('list'),'div','Applied','info');
+    for(const label of labels) add(info,'span',label,'tag');
+  }
+}
+let latest=0;
+async function search(query) {
+  const id=++latest;
+  const request={catalog_id:$('store').value,query};
+  $('count').textContent='Searching…'; $('list').replaceChildren(); $('mode').textContent='';
+  $('json').textContent=''; $('debug').hidden=true;
+  try {
+    const res=await fetch('/api/v1/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request)});
+    const data=await res.json();
+    if(id!==latest) return;
+    $('json').textContent=JSON.stringify({request,response:data},null,2); $('debug').hidden=false;
+    if(!res.ok) {
+      $('count').textContent='Check your search';
+      add($('list'),'p',data.detail.message,'empty'); return;
+    }
+    const n=data.results.length;
+    $('count').textContent=n+' '+(n===1?'result':'results');
+    $('mode').textContent=data.mode==='bm25'?'Ranked by BM25':'Filtered catalogue';
+    data.results.forEach(draw);
+    if(!n) add($('list'),'p','No matches. Try a broader budget or another product name.','empty');
+    explain(data);
+  } catch {
+    if(id!==latest) return;
+    $('count').textContent='Search unavailable';
+    add($('list'),'p','The service did not respond as expected. Please try again.','empty');
+  }
+}
+function choose(q) { $('query').value=q; search(q); }
+function switchStore() {
+  const queries=samples[$('store').value];
+  $('examples').replaceChildren();
+  add($('examples'),'span','Try','muted');
+  for(const q of queries) add($('examples'),'button',q).onclick=()=>choose(q);
+  choose(queries[0]);
+}
+$('store').onchange=switchStore;
+$('form').onsubmit=event=>{event.preventDefault();search($('query').value.trim());};
+switchStore();
+</script>
+</body>
+</html>
