@@ -90,7 +90,7 @@ def test_private_catalog_is_unregistered(client):
 
 @pytest.mark.parametrize("change", [
     {"query": None}, {"query": "x" * 257}, {"query": 1}, {"catalog_id": "../data"},
-    {"search_mode": "hybrid"}, {"top_k": True}, {"top_k": 0}, {"top_k": "5"}, {"top_k": 51},
+    {"search_mode": "unknown"}, {"top_k": True}, {"top_k": 0}, {"top_k": "5"}, {"top_k": 51},
     {"filters": {"availability": 1}}, {"filters": {"price_max": -2}},
     {"filters": {"price_max": 100, "price_min": 200}}, {"filters": {"invalid": 1}},
     {"unknown": "do-not-echo"},
