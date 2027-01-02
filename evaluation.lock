@@ -1,0 +1,46 @@
+{
+  "packages": {
+    "faiss-cpu": "1.13.2",
+    "numpy": "2.6.0",
+    "onnxruntime": "1.23.2",
+    "pydantic": "2.13.4",
+    "rank-bm25": "0.2.2",
+    "tokenizers": "0.22.1"
+  },
+  "settings": {
+    "bm25_fields": "name",
+    "distance": "unit vectors, inner product",
+    "encoder": {
+      "max_length": 256,
+      "name": "all-MiniLM-L6-v2",
+      "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "tokenizer_hash": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037",
+      "weights_hash": "b941bf19f1f1283680f449fa6a7336bb5600bdcd5f84d10ddc5cd72218a0fd21"
+    },
+    "evaluation": "offline raw query retrieval",
+    "hybrid": {
+      "compact_hinglish": true,
+      "min_cosine": 0.35,
+      "rrf_k": 60,
+      "source_depth": 50
+    },
+    "methods": [
+      "bm25",
+      "faiss",
+      "hybrid"
+    ],
+    "source_sha256": {
+      "engine.py": "9c46606e38de3e06df7cb51724b0bca27d3d4cb2fc3b34bedc82af6f4049af90",
+      "filters.py": "f915cc11203d15427251857df2b7fc3963c124f93d5baa7074085c64097a55bc",
+      "product.py": "5c757bbf488d18f1674756cc5794d7aed355e46fe17f963b94186f398c04513e",
+      "retrieval/bm25.py": "5c25927892ba68e66e0330cb3be7e1ca8e04c7528fa7d9d21aab09c5dc598cf9",
+      "retrieval/corpus.py": "d859fa172e1f7c88c7bb5ff218947c6879e84723a53856a8605f8b79b88745f8",
+      "retrieval/hybrid.py": "c8f6ad8c98a328b453e3f18f47633bc3611800ff5b1ebb046036472512912d78",
+      "retrieval/persisted.py": "b16b31e7b5bf5f9ed23ee1cdad4c59aebec326314612ec56337d34ad05514450",
+      "retrieval/semantic.py": "3f8e05f47baf17dc8ee59c65edc2b28b42f348dd6a6c4ae43e3e7e6b75b68da0",
+      "text.py": "717a3e80b0e7d71fd51afc7ba685d521122d64f04ce080a1a203eb46c8a52dca"
+    },
+    "top_k": 10,
+    "version": 1
+  }
+}

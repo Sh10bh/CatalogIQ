@@ -23,7 +23,7 @@ jobs:
           assert not any(Path(p).exists() for p in ("data", ".env", ".git", "tests"))
           assert {p.name for p in Path("examples").iterdir()} == {"stationery.json", "storefront.json"}
           PY
-      - run: python scripts/smoke_api.py
-      - run: docker compose restart && python scripts/smoke_api.py
+      - run: python scripts/smoke_api.py --vectors
+      - run: docker compose restart && python scripts/smoke_api.py --vectors
       - if: always()
         run: docker compose down

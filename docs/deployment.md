@@ -1,8 +1,14 @@
 # Standalone release checklist
 
-The [hosted demo](https://catalogiq-demo.onrender.com/) serves 12 invented products across two isolated catalogues. The same Python package serves the playground, interactive API documentation and HTTP search endpoint. No Supabase connection, live shop data or embedding model is required.
+The [hosted demo](https://catalogiq-demo.onrender.com/) serves 12 invented products across two isolated catalogues. The same Python package serves the playground, interactive API documentation and HTTP search endpoint. No store connection is required.
 
 The live demo uses a manually deployed Docker service with automatic deployments off. After changing main, wait for CI to pass, deploy the checked revision on Render and run the hosted verification workflow. The optional Blueprint for new installations uses checksPass.
+
+## Image assets and rollback
+
+The build downloads the pinned English MiniLM tokenizer and quantized ONNX file and verifies their SHA-256 digests. It then builds two FAISS indexes from the allowlisted example files. Startup loads and verifies those files and exercises inference before readiness. There is no runtime download, mounted data directory or external database. Use one worker and the provided 512 MiB Compose memory limit.
+
+Keep [v0.1.0](https://github.com/Sh10bh/CatalogIQ/releases/tag/v0.1.0) available for a keyword-only rollback. Restore commit `713994d47159c985888b69506f40188a2d52210f` through the service dashboard if needed, then run the smoke script without --vectors and with --revision set to that SHA. Confirm the two demo catalogue counts and leave automatic deploys off.
 
 ## Test before publishing
 
@@ -11,9 +17,9 @@ From the project root, run the following on a machine with Python 3.12 and Docke
 ```bash
 python bootstrap.py
 docker compose up --build --detach --wait --wait-timeout 90
-python scripts/smoke_api.py
+python scripts/smoke_api.py --vectors
 docker compose restart
-python scripts/smoke_api.py
+python scripts/smoke_api.py --vectors
 docker compose down
 ```
 

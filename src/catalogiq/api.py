@@ -7,6 +7,7 @@ from importlib.resources import files
 import logging
 import os
 import re
+from pathlib import Path
 from time import perf_counter
 from typing import Annotated, Literal
 
@@ -18,6 +19,8 @@ from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .engine import Result, SearchEngine
+from .demo_assets import load
+from .retrieval.semantic import MiniLM
 from .filters import FilterError, Filters
 from .search import demo_engine
 
@@ -26,25 +29,30 @@ MAX_BYTES = 16 * 1024
 CatalogID = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]{1,64}$")]
 
 
+Mode = Literal["bm25", "semantic", "hybrid"]
+
+
 class SearchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     catalog_id: CatalogID
     query: str = Field(max_length=256, description="Use an empty string for structured filters alone.")
     filters: Filters | None = None
     top_k: int = Field(default=10, strict=True, ge=1, le=50)
-    search_mode: Literal["bm25"] = "bm25"
+    search_mode: Mode = "bm25"
 
 
 @dataclass(frozen=True)
 class Hit(Result):
-    retrieval_sources: list[Literal["bm25"]]
+    retrieval_sources: list[Literal["bm25", "semantic"]]
     product_url: str | None
+    bm25_rank: int | None = None
+    semantic_rank: int | None = None
 
 
 class SearchResponse(BaseModel):
     catalog_id: CatalogID
     query: str
-    mode: Literal["bm25", "browse"]
+    mode: Literal["bm25", "semantic", "hybrid", "browse"]
     fields: str
     keywords: str
     filters: dict[str, bool | str | Decimal]
@@ -56,7 +64,7 @@ class Status(BaseModel):
     indexed_products: int
     currencies: list[str]
     has_stock_data: bool
-    search_modes: list[Literal["bm25"]]
+    search_modes: list[Mode]
 
 
 class ErrorDetail(BaseModel):
@@ -99,14 +107,23 @@ class LimitSearchBody:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Build once per worker. Neither URL paths nor request bodies select files.
-    engines = [demo_engine(store=store) for store in ("electronics", "stationery")]
-    app.state.catalogs = {engine.catalog_id: engine for engine in engines}
-    if len(app.state.catalogs) != len(engines):
-        raise ValueError("Duplicate catalogue ID")
-    logger.info("Loaded %d sample catalogues", len(engines))
-    yield
-    app.state.catalogs.clear()
+    start_time = perf_counter()
+    root = os.getenv("CATALOGIQ_DEMO_ROOT")
+    if root:
+        model = MiniLM(Path(os.getenv("CATALOGIQ_MODEL_ROOT", "models")), "english")
+        methods = load(Path(root), model)
+    else:
+        engines = [demo_engine(store=store) for store in ("electronics", "stationery")]
+        methods = {engine.catalog_id: {"bm25": engine} for engine in engines}
+    app.state.methods = methods
+    app.state.catalogs = {catalog: entries["bm25"] for catalog, entries in methods.items()}
+    logger.info("Demo ready catalogs=%d vectors=%s load_ms=%.1f", len(methods), bool(root),
+                1000 * (perf_counter() - start_time))
+    try:
+        yield
+    finally:
+        app.state.catalogs.clear()
+        app.state.methods.clear()
 
 
 app = FastAPI(
@@ -151,8 +168,11 @@ def resolve(request: Request, catalog_id: str) -> SearchEngine:
 
 
 @app.get("/", include_in_schema=False)
-def start():
-    return HTMLResponse(files("catalogiq").joinpath("demo.html").read_text(encoding="utf-8"))
+def start(request: Request):
+    page = files("catalogiq").joinpath("demo.html").read_text(encoding="utf-8")
+    enabled = all("hybrid" in modes for modes in request.app.state.methods.values())
+    return HTMLResponse(page.replace("__VECTORS__", "true" if enabled else "false"),
+                        headers={"Cache-Control": "no-store"})
 
 
 @app.get("/health")
@@ -170,7 +190,7 @@ def catalog_status(request: Request, catalog_id: CatalogID) -> Status:
     engine = resolve(request, catalog_id)
     return Status(catalog_id=catalog_id, indexed_products=len(engine.index),
                   currencies=sorted(engine.currencies), has_stock_data=engine.has_stock,
-                  search_modes=["bm25"])
+                  search_modes=list(request.app.state.methods[catalog_id]))
 
 
 EXAMPLES = {
@@ -186,7 +206,11 @@ EXAMPLES = {
 @app.post("/api/v1/search", responses={code: {"model": Error} for code in (404, 413, 415, 422, 500)})
 def search(request: Request, body: Annotated[SearchRequest, Body(openapi_examples=EXAMPLES)]) -> SearchResponse:
     """Apply constraints before ranking. Filter-only queries use browse mode."""
-    engine = resolve(request, body.catalog_id)
+    resolve(request, body.catalog_id)
+    engine = request.app.state.methods[body.catalog_id].get(body.search_mode)
+    if engine is None:
+        raise HTTPException(422, {"code": "mode_unavailable",
+                                  "message": "Check the catalogue status for supported search modes."})
     start_time = perf_counter()
     try:
         result = engine.search(body.catalog_id, body.query, body.top_k, body.filters)
@@ -195,8 +219,16 @@ def search(request: Request, body: Annotated[SearchRequest, Body(openapi_example
     except ValueError as exc:
         raise HTTPException(422, {"code": "invalid_query",
                                   "message": "Provide keywords or compatible filters."}) from exc
+    def sources(hit):
+        if result.mode == "browse":
+            return []
+        if result.mode != "hybrid":
+            return [result.mode]
+        return [name for name, rank in (("bm25", hit.bm25_rank), ("semantic", hit.semantic_rank))
+                if rank is not None]
+
     hits = [
-        Hit(**asdict(hit), retrieval_sources=["bm25"] if result.mode == "bm25" else [],
+        Hit(**asdict(hit), retrieval_sources=sources(hit),
             product_url=engine.products[hit.product_id].product_url)
         for hit in result.results
     ]

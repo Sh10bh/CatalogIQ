@@ -61,6 +61,12 @@ footer{border-top:1px solid var(--line);padding:16px 0;font-size:13px;color:var(
  .product{gap:9px}.row,.info{padding:14px 12px;gap:6px}.art{width:42px;height:46px}
  strong{font-size:15px}small{font-size:12px}.between{flex-wrap:wrap;gap:4px}#mode{font-size:12px}
 }
+#ranking{display:flex;gap:4px;background:#e9eef5;padding:4px;border-radius:11px;width:fit-content;margin:0 0 14px}
+#ranking[hidden]{display:none}
+#ranking button{padding:7px 15px;font-size:14px;color:#49586e;border-radius:8px}
+#ranking [aria-pressed="true"]{background:white;color:var(--blue);box-shadow:0 1px 4px #172c5017}
+.evidence{display:inline-flex;gap:6px;color:#39578c;font-size:12px;margin-top:6px}
+@media(max-width:450px){#ranking{width:100%}#ranking button{flex:1;padding:7px 5px;font-size:13px}.evidence{font-size:11px}}
 </style>
 </head>
 <body>
@@ -91,6 +97,11 @@ footer{border-top:1px solid var(--line);padding:16px 0;font-size:13px;color:var(
 <main>
 <h1>Search playground</h1>
 <p class="intro">Try a product name, a budget or a stock filter across two sample catalogues.</p>
+<div id="ranking" role="group" aria-label="Search method" hidden>
+<button type="button" data-method="bm25">Keyword</button>
+<button type="button" data-method="semantic">Semantic</button>
+<button type="button" data-method="hybrid">Hybrid</button>
+</div>
 <form class="box" id="form">
 <select id="store" aria-label="Catalogue"><option value="demo_stationery">Stationery</option><option value="demo_electronics">Electronics</option></select>
 <label class="search"><svg width="21" height="21" fill="none" stroke="#697786" stroke-width="2" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="m13 13 6 6"/></svg>
@@ -106,9 +117,11 @@ footer{border-top:1px solid var(--line);padding:16px 0;font-size:13px;color:var(
 </main>
 <script>
 const $ = id => document.getElementById(id);
+const vectors=__VECTORS__;
+let method=vectors?'hybrid':'bm25';
 const samples = {
-  demo_stationery:['Drawing under ₹500','Blue notebooks in stock','Notebooks between ₹100 and ₹300'],
-  demo_electronics:['Products under ₹500','Products up to ₹500','Lamp in stock']
+  demo_stationery:['Drawing under ₹500','Blue notebooks in stock','Notebooks between ₹100 and ₹300',...(vectors?['Pencils for sketching under ₹500']:[])],
+  demo_electronics:['Products under ₹500','Products up to ₹500','Lamp in stock',...(vectors?['Reading light']:[])]
 };
 function add(parent,tag,text,cls='') {
   const el=document.createElement(tag);
@@ -127,6 +140,12 @@ function draw(hit) {
   const title=add(product,'div','');
   add(title,'strong',hit.name);
   add(title,'small',[hit.brand,hit.subcategory,hit.attributes.colour,hit.attributes.size].filter(Boolean).join(' · '));
+  if(method==='hybrid' && hit.retrieval_sources.length){
+    const reasons=[];
+    if(hit.bm25_rank) reasons.push('Keyword #'+hit.bm25_rank);
+    if(hit.semantic_rank) reasons.push('Semantic #'+hit.semantic_rank);
+    add(title,'small',reasons.join(' · '),'evidence');
+  }
   const right=add(row,'div','','price');
   add(right,'strong',hit.price===null?'Unpriced':new Intl.NumberFormat('en-IN',{style:'currency',currency:hit.currency}).format(hit.price));
   const stock=hit.availability;
@@ -150,7 +169,7 @@ function explain(data) {
 let latest=0;
 async function search(query) {
   const id=++latest;
-  const request={catalog_id:$('store').value,query};
+  const request={catalog_id:$('store').value,query,search_mode:method};
   $('count').textContent='Searching…'; $('list').replaceChildren(); $('mode').textContent='';
   $('json').textContent=''; $('debug').hidden=true;
   try {
@@ -164,7 +183,7 @@ async function search(query) {
     }
     const n=data.results.length;
     $('count').textContent=n+' '+(n===1?'result':'results');
-    $('mode').textContent=data.mode==='bm25'?'Ranked by BM25':'Filtered catalogue';
+    $('mode').textContent=({bm25:'Keyword · BM25',semantic:'Semantic · FAISS',hybrid:'Hybrid · Reciprocal rank fusion',browse:'Filtered catalogue'})[data.mode];
     data.results.forEach(draw);
     if(!n) add($('list'),'p','No matches. Try a broader budget or another product name.','empty');
     explain(data);
@@ -181,6 +200,17 @@ function switchStore() {
   add($('examples'),'span','Try','muted');
   for(const q of queries) add($('examples'),'button',q).onclick=()=>choose(q);
   choose(queries[0]);
+}
+if(vectors){
+  $('ranking').hidden=false;
+  const buttons=[...$('ranking').querySelectorAll('button')];
+  const update=()=>buttons.forEach(b=>b.setAttribute('aria-pressed',b.dataset.method===method));
+  update();
+  for(const button of buttons) button.onclick=()=>{
+    method=button.dataset.method;update();
+    choose($('query').value.trim()||samples[$('store').value][0]);
+  };
+  document.querySelector('.intro').textContent='Compare three search methods on 12 sample products across two catalogues.';
 }
 $('store').onchange=switchStore;
 $('form').onsubmit=event=>{event.preventDefault();search($('query').value.trim());};

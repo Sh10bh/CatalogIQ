@@ -7,7 +7,7 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 
-def check(base, revision=None):
+def check(base, revision=None, vectors=False):
     base = base.rstrip("/")
     def fetch(path, body=None):
         data = json.dumps(body).encode() if body is not None else None
@@ -42,6 +42,8 @@ def check(base, revision=None):
     for catalog, size in [("demo_electronics", 4), ("demo_stationery", 8)]:
         status = fetch(f"/api/v1/catalogs/{catalog}/status")
         require(status["indexed_products"] == size, "catalogue size")
+        if vectors:
+            require(status["search_modes"] == ["bm25", "semantic", "hybrid"], "enabled search modes")
 
     def search(query, catalog="demo_electronics", **extra):
         reply = fetch("/api/v1/search", {"catalog_id": catalog, "query": query, **extra})
@@ -58,6 +60,19 @@ def check(base, revision=None):
     ranked = search("drawing under ₹500", "demo_stationery", top_k=1)
     require(len(ranked) == 1 and ranked[0]["retrieval_sources"] == ["bm25"]
             and ranked[0]["product_id"] == "005", "ranking")
+    if vectors:
+        for method in ("semantic", "hybrid"):
+            hit = search("pencils for sketching under 500", "demo_stationery", top_k=1,
+                         search_mode=method)[0]
+            require(hit["product_id"] == "005" and hit["price"] == "499.99"
+                    and hit["retrieval_sources"] == ["semantic"], "semantic retrieval")
+            require(search("USB reading lamp", top_k=1, search_mode=method)[0]["product_id"] == "001",
+                    "electronics retrieval")
+        fused = search("drawing under 500", "demo_stationery", top_k=1, search_mode="hybrid")[0]
+        require(fused["bm25_rank"] and fused["semantic_rank"], "rank provenance")
+        require(not search("bicycle helmet", search_mode="hybrid"), "hybrid no match")
+        require(not search("clip light under 9999", search_mode="hybrid"), "missing price")
+        print("Passed semantic and hybrid checks on both catalogues.")
     print("Passed live checks for health, schema, both catalogues, budgets, facets and BM25.")
 
 
@@ -66,6 +81,7 @@ if __name__ == "__main__":
     parser.add_argument("base", nargs="?", default="http://127.0.0.1:8000")
     parser.add_argument("--revision", help="Require the deployed Render commit SHA")
     parser.add_argument("--render-service", help="Render subdomain only, without .onrender.com")
+    parser.add_argument("--vectors", action="store_true")
     args = parser.parse_args()
     if args.render_service is not None:
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", args.render_service):
@@ -73,4 +89,4 @@ if __name__ == "__main__":
         args.base = f"https://{args.render_service}.onrender.com"
     if args.revision is not None and not re.fullmatch(r"[a-f0-9]{40}", args.revision):
         parser.error("Use the full 40-character commit SHA")
-    check(args.base, args.revision)
+    check(args.base, args.revision, args.vectors)

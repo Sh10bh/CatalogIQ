@@ -8,6 +8,8 @@ import re
 from .filters import Facets, FilterError, Filters, parse_constraints, price_matches
 from .product import Product
 from .retrieval.bm25 import KeywordIndex
+from .retrieval.semantic import DenseIndex
+from .retrieval.hybrid import HybridHit, HybridIndex
 from .text import clean_text
 
 _GENERIC = re.compile(
@@ -34,6 +36,12 @@ class Result:
 
 
 @dataclass(frozen=True)
+class HybridResult(Result):
+    bm25_rank: int | None
+    semantic_rank: int | None
+
+
+@dataclass(frozen=True)
 class Response:
     catalog_id: str
     mode: str
@@ -44,7 +52,7 @@ class Response:
 
 
 class SearchEngine:
-    def __init__(self, index: KeywordIndex, snapshot: Path | None = None, *, currency="INR"):
+    def __init__(self, index: KeywordIndex | DenseIndex | HybridIndex, snapshot: Path | None = None, *, currency="INR"):
         self.index = index
         self.catalog_id = index.catalog_id
         self.currency = currency
@@ -97,18 +105,22 @@ class SearchEngine:
                 and all(self.facets.by_id[pid].get(k) == v for k, v in facts.items())
             }
 
-        def result(pid, name, rank, score=None, terms=()):
+        def result(pid, name, rank, hit=None):
             item = self.products.get(pid)
             trusted = item is not None and pid not in self.index.category_review
-            return Result(catalog_id, pid, name, rank, item.price if item else None,
+            values = (catalog_id, pid, name, rank, item.price if item else None,
                           item.currency if item else None, item.availability if item else None,
                           item.category if trusted else None, item.subcategory if trusted else None,
-                          item.brand if item else None, item.attributes if item else {}, score, terms)
+                          item.brand if item else None, item.attributes if item else {},
+                          hit.score if hit else None, hit.matched_terms if hit else ())
+            if isinstance(hit, HybridHit):
+                return HybridResult(*values, hit.bm25_rank, hit.semantic_rank)
+            return Result(*values)
 
         if text:
             hits = self.index.search(catalog_id, text, top_k, eligible=eligible)
-            results = [result(h.product_id, h.name, h.rank, h.score, h.matched_terms) for h in hits]
-            mode = "bm25"
+            results = [result(h.product_id, h.name, h.rank, h) for h in hits]
+            mode = self.index.mode
         else:
             candidates = [self.products[pid] for pid in eligible]
             if f.priced:
