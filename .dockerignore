@@ -5,3 +5,4 @@
 !src/catalogiq/retrieval/*.py
 !examples/storefront.json
 !examples/stationery.json
+!evaluation-requirements.txt

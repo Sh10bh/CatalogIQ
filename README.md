@@ -1,18 +1,24 @@
 # CatalogIQ
 
-**Product search API and interactive demo** · v0.1.0
+**Product search API and interactive demo** · v0.2.0
 
 [Try the live demo](https://catalogiq-demo.onrender.com/) · [Interactive API docs](https://catalogiq-demo.onrender.com/docs) · [Automated checks](https://github.com/Sh10bh/CatalogIQ/actions)
 
 The demo runs on a free Render service. The first search can take longer after the service has been idle.
 
-CatalogIQ searches a store's catalogue using BM25 keyword ranking and deterministic price, stock, brand, category and attribute filters. The demo lets you switch between two independent catalogues, inspect the applied filters and see the exact API request and response.
+CatalogIQ combines keyword search (BM25) and semantic search (English MiniLM + FAISS) with reciprocal rank fusion. Price, stock, brand, category and attribute filters apply before ranking. The demo lets you switch between two independent catalogues, inspect the applied filters and see the exact API request and response.
 
 ![A search for drawing products under ₹500 in the stationery demo](docs/search-demo.png)
 
 Try **products under ₹500** in Electronics, then **products up to ₹500**. The second search includes a desk lamp priced at exactly ₹500. The example catalogues are synthetic. The API requires no store account.
 
 [API contract](docs/api.md) · [Filter rules](docs/filters.md) · [Deployment checklist](docs/deployment.md)
+
+## Compare ranking methods
+
+The Docker playground opens in Hybrid mode. Choose **Pencils for sketching under ₹500** in Stationery and switch between Keyword, Semantic and Hybrid to see how the results change. Hybrid rows show the contributing ranks. A filter-only search uses browse mode. The API keeps BM25 as the default when search_mode is omitted.
+
+For the full playground run `docker compose up --build` and open [localhost](http://127.0.0.1:8000). The build downloads a pinned English model and creates two synthetic indexes. The lightweight local Python server runs keyword search by default. See [API setup](docs/api.md) to enable all three methods without Docker.
 
 ## Automatic setup
 
@@ -110,6 +116,6 @@ Run `git log -1 --oneline` to inspect the latest local checkpoint.
 
 ## Current limits
 
-The validator expects canonical JSON. Use the import command for website exports. Semantic retrieval, graded relevance evaluation and integration with a live shop remain future work. Validation of a record does not approve it for public search.
+The validator expects canonical JSON. Use the import command for website exports. The demo uses only twelve synthetic products. Any local study data and private indexes must stay separate. Validation of a record does not approve it for public search.
 
 Use only invented data in examples. Keep private inputs outside the repository or in the ignored data directory. Review the staged file list before each commit. No credentials or .env file are necessary.

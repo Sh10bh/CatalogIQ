@@ -37,3 +37,8 @@ Thumbs.db
 !/examples/sample.json
 !/examples/storefront.json
 !/examples/stationery.json
+
+# Pretrained weights are downloaded explicitly and stay local.
+/models/
+*.onnx
+*.safetensors
