@@ -1,24 +1,88 @@
 # CatalogIQ
 
-**Product search API and interactive demo** · v0.2.0
+**Product search with hard filters and explainable rankings**
 
-[Try the live demo](https://catalogiq-demo.onrender.com/) · [Interactive API docs](https://catalogiq-demo.onrender.com/docs) · [Automated checks](https://github.com/Sh10bh/CatalogIQ/actions)
+[Live playground](https://catalogiq-demo.onrender.com/) · [API docs](https://catalogiq-demo.onrender.com/docs) · [30-second demo](CatalogIQ-demo.gif) · [Release v0.2.0](https://github.com/Sh10bh/CatalogIQ/releases/tag/v0.2.0)
 
-The demo runs on a free Render service. The first search can take longer after the service has been idle.
+A shopper asks for **pencils for sketching under ₹500**. The catalogue calls them *Drawing pencils*. CatalogIQ recognises the product type and budget, then uses the remaining word *sketching* to rank eligible products. The result explains which search method found it.
 
-CatalogIQ combines keyword search (BM25) and semantic search (English MiniLM + FAISS) with reciprocal rank fusion. Price, stock, brand, category and attribute filters apply before ranking. The demo lets you switch between two independent catalogues, inspect the applied filters and see the exact API request and response.
+The public demo uses **12 synthetic products** across two independent catalogues. It can take a moment to wake up on Render’s free plan. The offline study below used a separate private catalogue.
 
-![A search for drawing products under ₹500 in the stationery demo](docs/search-demo.png)
+## Try two searches
 
-Try **products under ₹500** in Electronics, then **products up to ₹500**. The second search includes a desk lamp priced at exactly ₹500. The example catalogues are synthetic. The API requires no store account.
+| Catalogue | Action | What to look for |
+|---|---|---|
+| Stationery | Select **Pencils for sketching under ₹500**. Switch from Keyword to Semantic to Hybrid. | Keyword finds no match for *sketching*. Semantic and Hybrid find Drawing pencils at ₹499.99. Hybrid shows the semantic rank. |
+| Electronics | Compare **Products under ₹500** with **Products up to ₹500**. | Both include the ₹499.99 reading lamp. Only the inclusive query adds the ₹500 desk lamp. A product without a price cannot pass either budget. |
 
-[API contract](docs/api.md) · [Filter rules](docs/filters.md) · [Deployment checklist](docs/deployment.md)
+<details>
+<summary>Watch the 30-second walkthrough</summary>
 
-## Compare ranking methods
+![Switching search methods for drawing pencils, then comparing strict and inclusive prices on lamps](CatalogIQ-demo.gif)
 
-The Docker playground opens in Hybrid mode. Choose **Pencils for sketching under ₹500** in Stationery and switch between Keyword, Semantic and Hybrid to see how the results change. Hybrid rows show the contributing ranks. A filter-only search uses browse mode. The API keeps BM25 as the default when search_mode is omitted.
+</details>
 
-For the full playground run `docker compose up --build` and open [localhost](http://127.0.0.1:8000). The build downloads a pinned English model and creates two synthetic indexes. The lightweight local Python server runs keyword search by default. See [API setup](docs/api.md) to enable all three methods without Docker.
+## How a search works
+
+```mermaid
+flowchart TD
+  A["FastAPI request"] --> B["Select catalogue and parse constraints"]
+  B --> C["Eligible product IDs"]
+  C --> D{"Keywords left?"}
+  D -->|No| E["Browse by price or ID"]
+  D -->|Yes| F["BM25 on names"]
+  D -->|Yes| G["MiniLM and FAISS"]
+  F -->|Hybrid| H["Reciprocal rank fusion"]
+  G -->|Hybrid| H
+  E --> I["Results and applied filters"]
+  F -->|Keyword only| I
+  G -->|Semantic only| I
+  H --> I
+```
+
+- **Import.** Adapters map different schemas to a validated [Product](src/catalogiq/product.py). The key is `(catalog_id, product_id)`. Two stores can both own SKU `001`.
+- **Index.** The [image build](src/catalogiq/demo_assets.py) prepares a snapshot and a separate FAISS index for each catalogue. Startup checks the model, row mappings and file hashes. One CPU encoder serves both stores.
+- **Filter.** The [engine](src/catalogiq/engine.py) applies price, availability, brand, category and attribute constraints before selecting the top results. The exact vector search computes all scores, so an ineligible neighbour cannot displace an eligible one.
+- **Rank.** [Hybrid](src/catalogiq/retrieval/hybrid.py) considers up to 50 hits per source. Each vote adds `1 / (60 + rank)`. A semantic result needs cosine similarity of at least 0.35 to vote in Hybrid. This threshold does not apply to standalone Semantic mode.
+
+## Offline evaluation
+
+We froze the ranking configuration before evaluating **20 held-out queries** against **4,475 products** in one catalogue. One AI reviewer graded 391 shuffled query–product pairs with source and rank hidden. The reviewer had seen catalogue names. These are provisional results without independent human labels.
+
+| Retrieval method | Strong match at #1 | Strong match in top 5 | MRR@10 ↑ | nDCG@10 ↑ | Local p95 ↓ |
+|---|---:|---:|---:|---:|---:|
+| Keyword · BM25 | 11/20 | 12/20 | 0.575 | 0.520 | **4.031 ms** |
+| Semantic · MiniLM + FAISS | 11/20 | **17/20** | 0.645 | **0.642** | 11.277 ms |
+| Hybrid · RRF | **12/20** | 14/20 | **0.658** | 0.619 | 15.027 ms |
+
+**Which method would I choose?** Hybrid put a strong result first on one more query than either alternative. Semantic surfaced a strong result in the top five on three more queries than Hybrid. BM25 was fastest. The playground opens in Hybrid to show the rank contributions. The API keeps BM25 as its default for existing clients.
+
+<details>
+<summary>Scoring, latency and limitations</summary>
+
+- The three top-ten lists contributed 314 distinct query–product pairs. Additional candidates expanded the pool to 391. Grades were strong (97), partial (74) or irrelevant (220). MRR@10 averages the reciprocal rank of the first strong match, with zero for a miss. nDCG@10 rewards relevant results near the top using gains of 0, 1 and 3 and the best known ordering in the pool.
+- Local p95 covers 200 warm retrievals per method, one request at a time on Linux with an AMD EPYC 7763 CPU. It includes encoding and fusion where applicable. HTTP, parsing, rendering, network latency and host startup are excluded.
+- All three methods missed a typo and a Romanised Hindi request. The English encoder and limited Hinglish rules leave language gaps. A small, single-catalogue study cannot establish performance on other stores.
+- The catalogue and individual judgments are private. The [evaluation code](src/catalogiq/pilot.py) and [scorer](src/catalogiq/score_pilot.py) are public. Exact reproduction requires the private inputs. Future ranking changes need fresh held-out queries and independent reviewers.
+- This is a read-only demonstration with static indexes. Adding a source requires mapping its fields and rebuilding its index. A production integration would also need access controls and a refresh policy. The exact vector scan grows linearly with catalogue size.
+
+</details>
+
+## Run a search
+
+```bash
+curl -X POST https://catalogiq-demo.onrender.com/api/v1/search \
+  -H 'Content-Type: application/json' \
+  -d '{"catalog_id":"demo_stationery","query":"Pencils for sketching under 500","search_mode":"hybrid","top_k":3}'
+```
+
+Expect one result with product ID `005`, price `"499.99"` and semantic rank 1. Inspect the same request and response in the playground. See the [API contract](docs/api.md) and [filter rules](docs/filters.md).
+
+## Run locally
+
+For all three methods, install Docker Compose and run `docker compose up --build`. Open [localhost:8000](http://127.0.0.1:8000). The first build downloads a pinned English MiniLM model. Stop with Ctrl+C and run `docker compose down`. For a lightweight keyword-only server use the Python setup below.
+
+**Release checks** · [274 passing tests and Docker restart](https://github.com/Sh10bh/CatalogIQ/actions/runs/53275447848) · [Hosted API verification](https://github.com/Sh10bh/CatalogIQ/actions/runs/53345647154) · [Deployment and rollback](docs/deployment.md)
 
 ## Automatic setup
 
@@ -77,7 +141,7 @@ Validated 3 products across 2 catalogues.
 With price: 2 | Unknown price: 1
 ```
 
-The test suite should report 184 passing tests. If you see a validation error such as `1.name`, the JSON array uses zero-based indexing, so inspect the second record. Duplicate-key messages use one-based record numbers.
+The test suite should report 274 passing tests. If you see a validation error such as `1.name`, the JSON array uses zero-based indexing, so inspect the second record. Duplicate-key messages use one-based record numbers.
 
 ## Import an offline snapshot
 
