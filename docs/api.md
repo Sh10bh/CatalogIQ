@@ -1,6 +1,6 @@
 # CatalogIQ search API
 
-This read-only demo loads two invented catalogues once per worker at startup. Each has its own BM25 index and metadata. Use the project root as the working directory so the loader can find the two example files. Startup fails if either sample fails validation.
+This read-only demo loads two invented catalogues once per worker at startup. Each has its own BM25 index and metadata. The Docker server also loads one read-only FAISS index per catalogue and shares one English encoder. Use the project root as the working directory so the loader can find the two example files. Startup fails if either sample fails validation.
 
 ## Start the server
 
@@ -19,6 +19,18 @@ docker compose up --build
 ```
 
 Compose binds to localhost. The container runs as an unprivileged user with a read-only root filesystem and temporary storage for preparing the example indexes. The Dockerfile honours the PORT environment variable, which defaults to 8000. Stop with Ctrl+C and run `docker compose down` to remove the local container.
+
+## Enable all three methods without Docker
+
+Run the following in an activated project environment from the project root. The setup command downloads verified model files once. Choose a fresh output folder for each rebuild. Local Python without CATALOGIQ_DEMO_ROOT continues to serve BM25 only.
+
+```sh
+python -m pip install -r evaluation-requirements.txt
+python -m catalogiq.demo_assets --download --out data/demo-assets
+CATALOGIQ_DEMO_ROOT=data/demo-assets python -m uvicorn catalogiq.api:app
+```
+
+On Windows PowerShell set `$env:CATALOGIQ_DEMO_ROOT="data/demo-assets"` before running `python -m uvicorn catalogiq.api:app`. Only use locally built, trusted models and demo indexes.
 
 ## Try a search
 
@@ -52,9 +64,9 @@ Expect Drawing pencils followed by A4 drawing notebook. The ₹500 kit and ₹52
 | POST /api/v1/search | Search one catalogue with text and optional [structured filters](filters.md) |
 | GET /docs, /redoc, /openapi.json | Interactive docs, reference docs and machine-readable schema |
 
-Supply a JSON body with `Content-Type: application/json`. The limit is 16 KiB. Catalogue IDs are 1–64 letters, digits, underscores or hyphens in ASCII. The query can contain up to 256 characters. Use an empty string for filters alone. The default limit is 10 results and the allowed range is 1–50. Only `bm25` is available as a requested retrieval mode.
+Supply a JSON body with `Content-Type: application/json`. The limit is 16 KiB. Catalogue IDs are 1–64 letters, digits, underscores or hyphens in ASCII. The query can contain up to 256 characters. Use an empty string for filters alone. The default limit is 10 results and the allowed range is 1–50. The default is `bm25`. The full server also accepts `semantic` and `hybrid`. The status endpoint lists enabled modes. An unavailable mode returns 422.
 
-The response contains the applied constraints and remaining keywords. A filter-only response has `mode` set to `browse`, a null score and an empty retrieval source list. Text results have a BM25 score for ordering within the query. It is not a probability. Money is returned as decimal strings. Unknown prices, availability and product links are null. An empty result list with HTTP 200 means the search was valid.
+The response contains the applied constraints and remaining keywords. A filter-only response has `mode` set to `browse`, a null score and an empty retrieval source list. Text results use the selected method’s ranking score. Hybrid results include bm25_rank and semantic_rank when that source contributed. The raw scores use different scales. Semantic mode returns nearest neighbours even for weak matches. Hybrid ignores semantic votes below a cosine similarity of 0.35. Money is returned as decimal strings. Unknown prices, availability and product links are null. An empty result list with HTTP 200 means the search was valid.
 
 Errors use a consistent JSON envelope.
 
