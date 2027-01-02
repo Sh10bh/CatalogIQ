@@ -20,4 +20,4 @@ jobs:
       - name: Verify deployed commit and search API
         env:
           SERVICE: ${{ inputs.service }}
-        run: python scripts/smoke_api.py --render-service "$SERVICE" --revision "$GITHUB_SHA"
+        run: python scripts/smoke_api.py --vectors --render-service "$SERVICE" --revision "$GITHUB_SHA"
