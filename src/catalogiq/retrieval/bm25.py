@@ -1,16 +1,12 @@
 """An in-memory keyword baseline over one validated prepared catalogue."""
 from dataclasses import dataclass
-import hashlib
 import heapq
-import json
 import math
 from pathlib import Path
-from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
 from rank_bm25 import BM25Okapi
 
-from ..product import Identifier, Text
+from .corpus import read_corpus
 from ..text import tokenize
 
 
@@ -22,25 +18,6 @@ class _PositiveBM25(BM25Okapi):
             self.idf[term] = math.log1p(
                 (self.corpus_size - frequency + 0.5) / (frequency + 0.5)
             )
-
-
-class _Manifest(BaseModel):
-    format_version: Literal[1]
-    scope: Literal["offline"]
-    catalog_id: Identifier
-    documents: int = Field(strict=True, gt=0)
-    documents_sha256: str
-    products_sha256: str
-
-
-class _Document(BaseModel):
-    model_config = ConfigDict(frozen=True)
-    catalog_id: Identifier
-    product_id: Identifier
-    display_name: Text
-    category_under_review: bool
-    name_tokens: list[Text] = Field(min_length=1)
-    keyword_tokens: list[Text] = Field(min_length=1)
 
 
 @dataclass(frozen=True)
@@ -56,20 +33,12 @@ class Hit:
 class KeywordIndex:
     """Load once per catalogue and reuse for all its searches."""
 
+    mode = "bm25"
+
     def __init__(self, directory: Path, *, fields: str = "name"):
         if fields not in {"name", "enriched"}:
             raise ValueError("Choose either name or enriched fields")
-        manifest = _Manifest.model_validate_json((directory / "manifest.json").read_bytes())
-        raw = (directory / "documents.jsonl").read_bytes()
-        if hashlib.sha256(raw).hexdigest() != manifest.documents_sha256:
-            raise ValueError("Document checksum differs from manifest")
-        docs = [_Document.model_validate_json(line) for line in raw.splitlines()]
-        if len(docs) != manifest.documents:
-            raise ValueError("Document count differs from manifest")
-        if any(d.catalog_id != manifest.catalog_id for d in docs):
-            raise ValueError("Mixed catalogues in prepared corpus")
-        if len({d.product_id for d in docs}) != len(docs):
-            raise ValueError("Duplicate product ID in prepared corpus")
+        manifest, docs = read_corpus(directory)
         corpus = [d.name_tokens if fields == "name" else d.keyword_tokens for d in docs]
         self.catalog_id = manifest.catalog_id
         self.document_hash = manifest.documents_sha256
